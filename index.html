@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hato Hone St John — Office Induction RPG (3D)</title>
+<style>
+  :root{ --gold:#F2A900; --green:#00563F; --green2:#0a7d5a; }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{background:linear-gradient(180deg,#d3ecff,#eaf5ff 55%,#f6fbff); color:#0f2a20;
+    font-family:"Segoe UI",system-ui,sans-serif; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; min-height:100vh; padding:12px; gap:10px;}
+  h1{margin:0; font-size:19px; color:#0a5c43; text-align:center;}
+  h1 span{color:#b8791a; font-weight:600; font-size:14px;}
+  #wrap{position:relative; width:980px; max-width:100%;}
+  canvas#game{width:100%; display:block; background:#bfe4ff; border:5px solid var(--gold);
+    border-radius:16px; box-shadow:0 20px 50px rgba(20,60,90,.32);}
+  /* HUD */
+  #hud{position:absolute; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; gap:8px; pointer-events:none;}
+  .card{background:rgba(255,255,255,.9); border:1px solid rgba(242,169,0,.7); border-radius:11px;
+    box-shadow:0 3px 10px rgba(0,0,0,.14); padding:8px 12px; font-size:13px;}
+  #obj{max-width:240px;} #obj h4{margin:0 0 6px; color:#0a5c43; font-size:13px;}
+  #obj ul{margin:0; padding:0; list-style:none; font-size:12px; line-height:1.65;}
+  #obj li{color:#3a5;} #obj li.done{color:#0a7d5a; font-weight:700;} #obj li .b{opacity:.5;}
+  #bar{height:7px; background:rgba(0,0,0,.1); border-radius:5px; margin-top:7px; overflow:hidden;}
+  #bar i{display:block; height:100%; width:0%; background:linear-gradient(90deg,#f2a900,#0a7d5a); transition:width .4s;}
+  .right{display:flex; flex-direction:column; gap:8px; align-items:flex-end;}
+  #floor-name,#zone-tag{color:#0a5c43; font-weight:700;} #mute{pointer-events:auto; cursor:pointer;}
+  /* Visible hint bar */
+  #hintbar{position:absolute; left:50%; transform:translateX(-50%); bottom:16px;
+    background:rgba(10,92,67,.92); color:#fff; border:2px solid var(--gold); border-radius:12px;
+    padding:9px 16px; font-size:14px; font-weight:600; box-shadow:0 6px 20px rgba(0,0,0,.25);
+    display:flex; align-items:center; gap:9px; max-width:88%; text-align:center;}
+  #hintbar .k{background:#fff; color:#b8791a; border-radius:5px; padding:1px 7px; font-weight:800;}
+  /* Minimap */
+  #mini{position:absolute; right:14px; bottom:16px; width:172px; height:120px;
+    background:rgba(255,255,255,.86); border:2px solid var(--green2); border-radius:10px; box-shadow:0 4px 14px rgba(0,0,0,.2);}
+  /* Dialogue + choices */
+  #dialogue{position:absolute; left:16px; right:16px; bottom:16px; background:rgba(255,255,255,.98);
+    border:2px solid var(--gold); border-radius:14px; padding:14px 18px; display:none; box-shadow:0 -8px 30px rgba(0,0,0,.2);}
+  #dialogue .who{color:#b8791a; font-weight:800; font-size:15px; margin-bottom:4px; display:flex; align-items:center; gap:8px;}
+  #dialogue .dot{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 3px rgba(0,0,0,.06);}
+  #dialogue .who small{color:#0a7d5a; font-weight:600;}
+  #dialogue .txt{font-size:15px; line-height:1.55; min-height:44px;}
+  #choices{display:flex; flex-direction:column; gap:7px; margin-top:8px;}
+  #choices button{display:block; width:100%; text-align:left; background:#fff7e6; color:#0f2a20;
+    border:2px solid var(--gold); border-radius:9px; padding:9px 12px; font-size:14px; cursor:pointer; box-shadow:none; margin:0;}
+  #choices button:hover{background:#ffe9bd;}
+  #choices button .n{display:inline-block; width:20px; height:20px; line-height:20px; text-align:center; margin-right:8px;
+    background:var(--gold); color:#231800; border-radius:5px; font-weight:800; font-size:12px;}
+  #dialogue .hint{margin-top:8px; font-size:12px; color:#6a8; text-align:right;}
+  /* Overlays */
+  .overlay{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; background:linear-gradient(180deg,rgba(233,247,255,.96),rgba(224,244,235,.97)); border-radius:12px; padding:24px; gap:10px; overflow:auto;}
+  .overlay h2{color:#0a5c43; margin:0; font-size:26px;} .overlay p{max-width:700px; line-height:1.55; margin:2px 0; font-size:14px; color:#173;}
+  .steps{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin:4px 0;}
+  .steps .s{background:#fff; border:1px solid rgba(10,92,67,.3); border-radius:10px; padding:10px 12px; width:200px; font-size:13px; color:#173;}
+  .steps .s b{color:#b8791a;}
+  .keys{display:flex; gap:12px; flex-wrap:wrap; justify-content:center;}
+  .keys div{background:rgba(242,169,0,.16); border:1px solid rgba(242,169,0,.6); padding:8px 12px; border-radius:9px; font-size:13px;}
+  kbd{background:#fff; border:1px solid #cbb; border-bottom-width:2px; border-radius:5px; padding:1px 7px; font-weight:700; color:#b8791a;}
+  button.main{background:var(--gold); color:#231800; border:none; font-weight:800; padding:12px 26px; border-radius:10px; cursor:pointer; font-size:15px; margin-top:4px; box-shadow:0 5px 0 #b87d00;}
+  button.main:active{transform:translateY(2px); box-shadow:0 3px 0 #b87d00;}
+  .logo{font-size:42px;} .foot{font-size:11px; color:#567; text-align:center; max-width:920px; line-height:1.5;}
+  .badges{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin:6px 0;}
+  .badge2{background:#fff; border:2px solid var(--green2); border-radius:10px; padding:7px 10px; font-size:13px; color:#0a5c43; font-weight:700;}
+  .badge2.locked{border-color:#ccc; color:#aaa; font-weight:500;}
+  .stars{font-size:34px; letter-spacing:6px;}
+  /* Triage overlay */
+  #triage{display:none;}
+  #triage .panel{background:#fff; border:3px solid var(--gold); border-radius:16px; padding:22px; max-width:640px; box-shadow:0 14px 40px rgba(0,0,0,.3);}
+  #triage h3{color:#0a5c43; margin:0 0 4px;} #triage .sub{color:#b8791a; font-weight:700; font-size:13px; margin-bottom:10px;}
+  #triage .q{font-size:16px; margin:10px 0; font-weight:600; color:#123;}
+  #triage .opts{display:flex; flex-direction:column; gap:8px;}
+  #triage .opts button{text-align:left; background:#f2f8ff; border:2px solid #7fb0ff; color:#123; border-radius:10px; padding:11px 14px; font-size:14px; cursor:pointer; box-shadow:none; margin:0;}
+  #triage .opts button:hover{background:#e2efff;}
+  #triage .fb{margin-top:10px; font-size:14px; min-height:22px; font-weight:600;}
+  #triage .prog{font-size:12px; color:#567; margin-bottom:6px;}
+</style>
+</head>
+<body>
+  <h1>🚑 Hato Hone St John — <span>Office Induction RPG · isometric 3D · two floors</span></h1>
+  <div id="wrap">
+    <canvas id="game" width="980" height="640"></canvas>
+
+    <div id="hud">
+      <div class="card" id="obj"><h4>📋 Induction checklist</h4><ul id="obj-list"></ul><div id="bar"><i></i></div></div>
+      <div class="right">
+        <div class="card">🏢 Floor: <span id="floor-name">Ground</span></div>
+        <div class="card">📍 <span id="zone-tag">Entrance</span></div>
+        <div class="card" id="mute" title="Mute (M)">🔊 Sound</div>
+      </div>
+    </div>
+
+    <canvas id="mini" width="172" height="120"></canvas>
+    <div id="hintbar">👋 Loading…</div>
+
+    <div id="dialogue">
+      <div class="who"><span class="dot" id="d-dot"></span><span id="d-name"></span> <small id="d-role"></small></div>
+      <div class="txt" id="d-text"></div>
+      <div id="choices"></div>
+      <div class="hint" id="d-hint">Press <kbd>E</kbd> / <kbd>Space</kbd> to continue • <kbd>Esc</kbd> to close</div>
+    </div>
+
+    <!-- Home screen -->
+    <div class="overlay" id="start">
+      <div class="logo">🚑💚</div>
+      <h2>Your first day as an intern</h2>
+      <p>You're doing a <b>shift induction</b> at Hato Hone St John. Walk around the 3D office, meet every team,
+      and learn what really happens when someone calls <b>111</b>.</p>
+      <div class="steps">
+        <div class="s"><b>1 · Explore & talk</b><br>Walk up to a colleague and press <b>E</b>. Each one teaches you their job, then asks you <b>one quick question</b>.</div>
+        <div class="s"><b>2 · Try the 111 Sim</b><br>Use the glowing <b>Triage Terminal</b> in the Comms Centre to handle a real 111 call, step by step.</div>
+        <div class="s"><b>3 · Unlock &amp; earn stars</b><br>Meet everyone on the <b>Ground floor</b> to unlock the <b>stairs</b>. Finish the shift to earn <b>badges &amp; a star rating</b>.</div>
+      </div>
+      <div class="keys">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Arrows — Walk</div>
+        <div><kbd>E</kbd> / <kbd>Space</kbd> — Talk · Use · Continue</div>
+        <div><kbd>1</kbd>–<kbd>4</kbd> — Answer</div>
+        <div><kbd>M</kbd> — Mute</div>
+      </div>
+      <p style="font-size:12px;color:#567;">💡 A yellow <b>arrow</b> and the green <b>hint bar</b> always point you to what's next. Follow the <b>!</b> markers above people's heads.</p>
+      <button class="main" onclick="startGame()">Start my shift ▶</button>
+    </div>
+
+    <!-- Triage mini-game -->
+    <div class="overlay" id="triage">
+      <div class="panel">
+        <h3>📞 111 Triage Simulator</h3>
+        <div class="sub">You are the Call Handler. Make the right call, in the right order.</div>
+        <div class="prog" id="t-prog"></div>
+        <div class="q" id="t-q"></div>
+        <div class="opts" id="t-opts"></div>
+        <div class="fb" id="t-fb"></div>
+      </div>
+    </div>
+
+    <!-- Win -->
+    <div class="overlay" id="win" style="display:none;">
+      <div class="logo">🎉</div>
+      <h2>Shift complete!</h2>
+      <div class="stars" id="win-stars"></div>
+      <p id="win-text"></p>
+      <div class="badges" id="win-badges"></div>
+      <button class="main" onclick="location.reload()">Play again ↻</button>
+    </div>
+  </div>
+
+  <p class="foot">Educational game. Content grounded in how Hato Hone St John describes its 111 journey, Integrated
+  Operations Centres, Secondary Triage / Clinical Hub and services. In a real emergency call <b>111</b> and ask for
+  “Ambulance”. If unsure, call Healthline <b>0800&nbsp;611&nbsp;116</b>.</p>
+
+<script>
+/* =====================================================================
+   Hato Hone St John — Office Induction RPG (isometric 2.5D, 2 floors)
+   Features: walking NPCs, per-NPC quiz, 111 triage mini-game, badges,
+   star rating, unlock gate, secret guest, minimap, objective arrow,
+   visible hint bar. Fully self-contained.
+   ===================================================================== */
+const cv=document.getElementById('game'), ctx=cv.getContext('2d');
+const mini=document.getElementById('mini'), mctx=mini.getContext('2d');
+const TW=64, TH=32, MAPW=20, MAPH=15, OY=cv.height*0.56;
+
+/* ---------- Floors ---------- */
+function blank(){const t=[];for(let r=0;r<MAPH;r++){let s='';
+  for(let c=0;c<MAPW;c++)s+=(r===0||c===0||r===MAPH-1||c===MAPW-1)?'#':'.';t.push(s.split(''));}return t;}
+const floors=[blank(),blank()];
+floors[0][MAPH-1][9]='.'; floors[0][MAPH-1][10]='.';
+const stairs={x:17.5,y:12.5};
+
+/* ---------- Zones ---------- */
+const zones=[
+ {f:0,key:'reception',x:1,y:1,w:5,h:4,c:'#ffe7c4',rug:'#ffd79a',label:'RECEPTION'},
+ {f:0,key:'comms',    x:7,y:1,w:5,h:4,c:'#cfe8ff',rug:'#a9d4ff',label:'111 COMMS CENTRE'},
+ {f:0,key:'dispatch', x:13,y:1,w:6,h:4,c:'#cdf3e8',rug:'#a5e5cf',label:'DISPATCH'},
+ {f:0,key:'garage',   x:2,y:8,w:16,h:5,c:'#e6ebef',rug:'#d3dbe2',label:'AMBULANCE GARAGE'},
+ {f:1,key:'clinical', x:1,y:1,w:5,h:4,c:'#e3f5d4',rug:'#c9ec9f',label:'CLINICAL HUB'},
+ {f:1,key:'training', x:7,y:1,w:5,h:4,c:'#fbe6cd',rug:'#f6cfa0',label:'TRAINING ROOM'},
+ {f:1,key:'it',       x:13,y:1,w:6,h:4,c:'#dfe4ff',rug:'#c2ccff',label:'IT DEPARTMENT'},
+ {f:1,key:'data',     x:1,y:8,w:6,h:5,c:'#eedcff',rug:'#dcc0ff',label:'DATA & GOVERNANCE'},
+ {f:1,key:'meeting',  x:9,y:8,w:9,h:5,c:'#ddf1ea',rug:'#bfe6da',label:'MEETING / BREAK'},
+];
+function zoneAt(f,gx,gy){for(const z of zones)if(z.f===f&&gx>=z.x&&gx<z.x+z.w&&gy>=z.y&&gy<z.y+z.h)return z;return null;}
+const depts=[{key:'reception',name:'Reception'},{key:'comms',name:'111 Comms Centre'},{key:'dispatch',name:'Dispatch'},
+ {key:'garage',name:'Ambulance Garage'},{key:'clinical',name:'Clinical Hub'},{key:'training',name:'Training'},
+ {key:'it',name:'IT'},{key:'data',name:'Data & Governance'}];
+
+/* ---------- Furniture ---------- */
+const furn=[
+ {f:0,t:'desk',x:2,y:2,w:2,d:1},{f:0,t:'cabinet',x:5,y:1},{f:0,t:'cooler',x:1,y:3},
+ {f:0,t:'desk',x:8,y:2},{f:0,t:'desk',x:8,y:4},{f:0,t:'plant',x:11,y:4},
+ {f:0,t:'desk',x:14,y:2,w:2,d:1},{f:0,t:'desk',x:17,y:2},{f:0,t:'plant',x:18,y:1},
+ {f:0,t:'cabinet',x:2,y:11},{f:0,t:'cabinet',x:16,y:8},{f:0,t:'boxes',x:3,y:12},
+ {f:1,t:'desk',x:2,y:2,w:2,d:1},{f:1,t:'cabinet',x:5,y:1},{f:1,t:'plant',x:1,y:4},
+ {f:1,t:'table',x:8,y:2,w:2,d:2},{f:1,t:'wb',x:7,y:1},
+ {f:1,t:'desk',x:14,y:2},{f:1,t:'rack',x:16,y:1},{f:1,t:'rack',x:17,y:1},{f:1,t:'desk',x:16,y:3},
+ {f:1,t:'desk',x:2,y:9,w:2,d:1},{f:1,t:'cabinet',x:5,y:8},{f:1,t:'plant',x:1,y:11},
+ {f:1,t:'table',x:12,y:10,w:3,d:1},{f:1,t:'cooler',x:16,y:9},{f:1,t:'plant',x:9,y:11},
+];
+const station={f:0,x:11,y:1};                 // 111 Triage Terminal (solid)
+const ambos=[{f:0,x:4,y:9,w:3,d:2},{f:0,x:9,y:9,w:3,d:2},{f:0,x:13,y:9,w:3,d:2}];
+const solid=[new Set(),new Set()];
+function addSolid(f,x,y,w,d){for(let yy=0;yy<(d||1);yy++)for(let xx=0;xx<(w||1);xx++)solid[f].add((y+yy)+','+(x+xx));}
+furn.forEach(o=>{if(['desk','table','cabinet','rack','cooler'].includes(o.t))addSolid(o.f,o.x,o.y,o.w||1,o.d||1);});
+ambos.forEach(a=>addSolid(a.f,a.x,a.y,a.w,a.d)); addSolid(station.f,station.x,station.y,1,1);
+
+/* ---------- Wall deco ---------- */
+const deco=[{f:0,t:'window',x:3,y:0},{f:0,t:'cross',x:9,y:0},{f:0,t:'window',x:15,y:0},{f:0,t:'poster',x:0,y:6},
+ {f:1,t:'window',x:3,y:0},{f:1,t:'poster',x:9,y:0},{f:1,t:'cross',x:15,y:0},{f:1,t:'window',x:0,y:6}];
+
+/* ---------- NPCs (16) with home + quiz ---------- */
+function N(o){o.x=o.hx;o.y=o.hy;o.tx=o.hx;o.ty=o.hy;o.pause=Math.random()*120;o.met=false;o.quizDone=false;return o;}
+const npcs=[
+ N({f:0,hx:9.5,hy:9,col:'#ffcf5c',key:'garage',name:'Reuben',role:'Volunteer Greeter',
+   lines:["Kia ora, welcome to Hato Hone St John! Great to have an intern on board.",
+    "We've been going since 1885 and provide about 90% of New Zealand's ambulance care — 12,000+ staff and volunteers.",
+    "Heaps of our people are volunteers: ambulance crews, event medics, youth programmes.",
+    "Have a wander and chat to everyone — follow the yellow arrow and the ! markers!"],
+   quiz:{q:"Since what year has St John operated in New Zealand?",o:["1885","1975","2010"],a:0,
+     ok:"That's right — since 1885!",no:"Actually it's 1885 — a long, proud history."}}),
+ N({f:0,hx:3,hy:3,col:'#f2a900',key:'reception',name:'Aria',role:'Customer Service Officer',
+   lines:["I'm on the Customer Service Centre — the first point of contact for the public.",
+    "Our team of ~35 handles phone, email and web enquiries: Medical Alarms, First Aid Training, Membership and invoices.",
+    "In a real emergency people dial 111 and ask for 'Ambulance'. If unsure, Healthline is 0800 611 116.",
+    "The 111 Call Handlers are just next door — go say hi to Gemma!"],
+   quiz:{q:"If someone is unsure whether it's an emergency, which number can they call?",
+     o:["Healthline 0800 611 116","Their bank","The library"],a:0,
+     ok:"Correct — Healthline 0800 611 116.",no:"It's Healthline on 0800 611 116."}}),
+ N({f:0,hx:8,hy:3,col:'#4ea1d3',key:'comms',name:'Gemma',role:'111 Call Handler',
+   lines:["When you dial 111, a Spark operator answers first and asks: Police, Fire or Ambulance?",
+    "Say 'Ambulance' and you're put through to us Call Handlers in the Auckland or Christchurch Comms Centre.",
+    "First I confirm the address and a call-back number — in case we're cut off — then I ask about the patient.",
+    "I type it all into our Computer Aided Dispatch — CAD — system. Try the glowing Triage Terminal to have a go!"],
+   quiz:{q:"When your 111 call connects, who answers FIRST?",
+     o:["A Spark operator","A paramedic","A firefighter"],a:0,
+     ok:"Yes — a Spark operator, who transfers you to Ambulance.",no:"A Spark operator answers first, then transfers you."}}),
+ N({f:0,hx:10,hy:3,col:'#3d8fbf',key:'comms',name:'Sef',role:'111 Call Handler',
+   lines:["New Call Handlers train for about 10 weeks with a mentor before going live.",
+    "We work 12-hour shifts and take calls back-to-back, so switching focus fast is key.",
+    "The role needs empathy, sharp judgement and real resilience — rewarding, but not for everyone.",
+    "Once I've triaged a call, it pops onto the Dispatcher's screen. Go meet Zak in Dispatch!"],
+   quiz:{q:"Roughly how long is the initial Call Handler training?",o:["10 weeks","2 days","1 year"],a:0,
+     ok:"Correct — about 10 weeks with a mentor.",no:"It's about 10 weeks of training and mentoring."}}),
+ N({f:0,hx:15,hy:3,col:'#2e7d5b',key:'dispatch',name:'Zak',role:'Dispatcher',
+   lines:["I'm a Dispatcher. Once a call is triaged, the incident appears on my screen.",
+    "My job is to send the closest, most suitable resource — an ambulance or rapid-response car — by crew skill.",
+    "I watch several jobs at once and can call in PRIME, Police, Fire (FENZ) or Coastguard when needed.",
+    "Our Integrated Operations Centres run 24 hours a day, 365 days a year."],
+   quiz:{q:"What does the Dispatcher decide?",
+     o:["Which resource to send to the patient","What's for lunch","The patient's GP"],a:0,
+     ok:"Exactly — the right vehicle and crew for the job.",no:"They send the right resource — vehicle and crew — to the patient."}}),
+ N({f:0,hx:17,hy:3,col:'#28654a',key:'dispatch',name:'Mere',role:'IOC Duty Manager',
+   lines:["I'm the Duty Manager for the Integrated Operations Centre — I keep the floor running.",
+    "On busy days demand spikes, so we balance resources across regions to reach patients fast.",
+    "We work closely with the Clinical Hub upstairs so ambulances stay free for the most serious jobs.",
+    "Every second counts — it's a real team effort."],
+   quiz:{q:"How often is the Integrated Operations Centre running?",
+     o:["24 hours a day, 365 days a year","Weekdays only","Only at night"],a:0,
+     ok:"Correct — round the clock, every day.",no:"It runs 24/7, 365 days a year."}}),
+ N({f:0,hx:6,hy:9,col:'#ef5350',key:'garage',name:'Mia',role:'Ambulance Officer (EMT)',
+   lines:["Down here in the garage we check and restock every ambulance at the start of a shift.",
+    "Defibrillator, oxygen, medicines, stretcher — all checked and ready before we roll.",
+    "When Zak assigns a job, lights and sirens go on and we respond to treat and transport the patient.",
+    "No two shifts are ever the same — that's what I love about it."],
+   quiz:{q:"What do crews do at the START of a shift?",
+     o:["Check and restock the ambulance","Go straight home","Wash the windows only"],a:0,
+     ok:"Yes — vehicle checks keep everyone safe.",no:"They check and restock the ambulance first."}}),
+ N({f:0,hx:13,hy:10,col:'#c62828',key:'garage',name:'Hemi',role:'Team Leader / Paramedic',
+   lines:["Kia ora, I'm a paramedic and team leader. We're a mix of EMTs, paramedics and volunteers.",
+    "Some crews run ambulances, others rapid-response cars to reach patients quickly.",
+    "We also cover 4,000+ events a year and do patient transfers between hospitals.",
+    "Training upstairs keeps our skills sharp — CPR, defibs, the lot."],
+   quiz:{q:"Besides emergencies, what else do crews do?",
+     o:["First aid at events & patient transfers","Deliver mail","Sell tickets"],a:0,
+     ok:"Right — events cover and hospital transfers too.",no:"They also cover events and do patient transfers."}}),
+ // UPSTAIRS
+ N({f:1,hx:3,hy:3,col:'#8bc34a',key:'clinical',name:'Priya',role:"Secondary Triage 'Nav' (Paramedic)",
+   lines:["Welcome upstairs! Not every 111 call needs an ambulance right away. I'm a paramedic in the Clinical Hub.",
+    "My role's nicknamed the 'Nav'. I give suitable calls an early clinical review — 'secondary triage'.",
+    "I decide which incidents need immediate dispatch and which can safely wait for a call-back.",
+    "This keeps ambulances free for life-threatening jobs — it even won the CAA Star Award!"],
+   quiz:{q:"What is the goal of Secondary Triage / the 'Nav'?",
+     o:["Right care, keeping ambulances free for the sickest","Send an ambulance to everyone","Answer emails"],a:0,
+     ok:"Exactly — the right care at the right time.",no:"It matches the right care and keeps ambulances free for the sickest."}}),
+ N({f:1,hx:2,hy:3,col:'#aed581',key:'clinical',name:'Anahera',role:'Clinical Hub Nurse',
+   lines:["I'm a nurse in the Clinical Hub. We call some patients back — it's called 'hear and advise'.",
+    "We ask more detailed questions, then give advice by phone or refer to a GP or urgent care.",
+    "Our hear-and-advise rate nearly doubled after secondary triage started — better care, sooner.",
+    "The right care, at the right time, in the right place — that's the goal."],
+   quiz:{q:"What does 'hear and advise' mean?",
+     o:["Advice/referral by phone instead of an ambulance","Ignoring the call","Sending two ambulances"],a:0,
+     ok:"Correct — advice or referral when that's the best care.",no:"It means giving advice or a referral by phone instead of an ambulance."}}),
+ N({f:1,hx:9,hy:3,col:'#ff8a65',key:'training',name:'Tom',role:'Training Facilitator',
+   lines:["Welcome to the Training Room! New Call Handlers do 10 weeks of training and mentoring right here.",
+    "Frontline crews train too — like the EMT programme with ten weeks of on-site learning, no prior experience needed.",
+    "We practise real scenarios: CPR, using an AED defibrillator, controlling bleeding, staying calm.",
+    "Have a go on the manikin sometime — muscle memory saves lives."],
+   quiz:{q:"What might crews practise in the Training Room?",
+     o:["CPR and using an AED defibrillator","Baking","Driving lessons only"],a:0,
+     ok:"Yes — CPR, AEDs and real scenarios.",no:"They practise CPR, AEDs and emergency scenarios."}}),
+ N({f:1,hx:14,hy:3,col:'#4fc3f7',key:'it',name:'Ishaan',role:'IT Support',
+   lines:["Kia ora, IT here. We keep the Comms Centre systems running — including that CAD dispatch system downstairs.",
+    "Uptime is everything: if a system drops it can delay an ambulance, so we run backups and 24/7 support.",
+    "We look after networks, laptops, the in-ambulance tablets and staff accounts across the motu.",
+    "All that data flows into the catalogue the Data team looks after — it's all connected."],
+   quiz:{q:"Why does system 'uptime' matter so much to IT here?",
+     o:["Downtime can delay an ambulance","It saves paper","It's just a rule"],a:0,
+     ok:"Right — reliable systems help ambulances reach patients.",no:"Because downtime can delay an ambulance reaching a patient."}}),
+ N({f:1,hx:16,hy:3,col:'#29b6f6',key:'it',name:'Dana',role:'Network & Cyber Security',
+   lines:["I handle networks and cyber security. Health data is a big target, so we protect it seriously.",
+    "We follow the New Zealand Information Security Manual and guard patient information closely.",
+    "Firewalls, monitoring, staff training — security is everyone's job, not just IT's.",
+    "Lock your screen when you're up, even here!"],
+   quiz:{q:"Whose job is cyber security?",
+     o:["Everyone's","Only the CEO's","Nobody's"],a:0,
+     ok:"Correct — security is everyone's responsibility.",no:"It's everyone's job — we all play a part."}}),
+ N({f:1,hx:3,hy:10,col:'#b39ddb',key:'data',name:'David',role:'Data & Governance Lead',
+   lines:["This is Data & Governance — the interns' home base! We look after the New Zealand Ambulance Dataset.",
+    "Every incident and patient-care record is captured to a national standard for care, quality and planning.",
+    "We take privacy seriously under the Privacy Act 2020 and the Health Information Privacy Code.",
+    "Our Microsoft Fabric platform brings the data together safely for better decisions."],
+   quiz:{q:"Which law helps protect patients' health information?",
+     o:["Privacy Act 2020","Road Rules","Building Code"],a:0,
+     ok:"Yes — the Privacy Act 2020 (and the Health Information Privacy Code).",no:"The Privacy Act 2020 and the Health Information Privacy Code."}}),
+ N({f:1,hx:2,hy:10,col:'#9575cd',key:'data',name:'Sarah',role:'Privacy & Data Steward',
+   lines:["I'm a data steward. Health information is sensitive, so we control who can see what, and why.",
+    "Good governance means the right people get the right data — and no one else.",
+    "We keep a Data Catalogue so teams can find and understand data without exposing patient details.",
+    "Ask me anything about data contracts or privacy impact assessments!"],
+   quiz:{q:"What does a Data Catalogue help teams do?",
+     o:["Find & understand data safely","Delete everything","Post data publicly"],a:0,
+     ok:"Correct — discover and understand data without exposing patients.",no:"It helps teams find and understand data safely."}}),
+ N({f:1,hx:13,hy:10,col:'#4db6ac',key:'meeting',name:'Kaia',role:'Volunteer Coordinator',
+   lines:["Kia ora! I coordinate volunteers — a huge part of Hato Hone St John since 1885.",
+    "Volunteers crew ambulances, provide first aid at events, and run youth and community programmes.",
+    "There are also programmes supporting older and housebound people, like our Medical Alarms.",
+    "Whatever your skills, there's a place for you here. Ka pai for exploring today!"],
+   quiz:{q:"Medical Alarms mainly support which group?",
+     o:["Older & housebound people","Race-car drivers","Tourists only"],a:0,
+     ok:"Yes — vulnerable, older and housebound Kiwis.",no:"They support older and housebound people."}}),
+];
+/* secret guest (spawns after all 16 met) */
+const secret=N({f:1,hx:13,hy:9,col:'#ff7fb0',key:'secret',name:'Pippa 🐶',role:'St John Therapy Dog (Surprise!)',
+   lines:["Woof! You found me — I'm Pippa, a St John therapy dog. 🐾",
+    "Therapy dogs help comfort patients and support wellbeing in our communities.",
+    "You've met every team and learned the whole 111 journey. Ka pai, superstar intern!",
+    "That's your induction done — go get 'em! 🚑💚"],
+   quiz:null});
+secret.spawned=false;
+
+/* ---------- Player ---------- */
+const player={gx:9.5,gy:11.2,f:0,spd:0.09,bob:0,moving:false,face:1};
+
+/* ---------- State ---------- */
+let mode='menu';            // menu|walk|talk|quiz|feedback|triage|win
+let active=null, lineIdx=0, gameOn=false, metCount=0;
+let correctAnswers=0, triageAttempted=false, triagePassed=false, triageScore=0, secretMet=false;
+let stairsUnlocked=false, transition=0, transTarget=null;
+
+/* ---------- Input ---------- */
+const keys={};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
+  keys[k]=true;
+  if(mode==='quiz'&&['1','2','3','4'].includes(k)){chooseQuiz(parseInt(k)-1);return;}
+  if(mode==='triage'&&['1','2','3','4'].includes(k)){chooseTriage(parseInt(k)-1);return;}
+  if(k==='e'||k===' '||k==='enter')actionKey();
+  if(k==='escape'){if(mode==='talk'||mode==='feedback')closeDialogue();}
+  if(k==='m')toggleMute();});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+
+/* ---------- Iso + camera ---------- */
+function isoRaw(gx,gy){return{x:(gx-gy)*(TW/2),y:(gx+gy)*(TH/2)};}
+let camX=0,camY=0,camInit=false;
+function pt(gx,gy){return{x:cv.width/2+isoRaw(gx,gy).x-camX,y:OY+isoRaw(gx,gy).y-camY};}
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  r=Math.min(255,r*f);g=Math.min(255,g*f);b=Math.min(255,b*f);return`rgb(${r|0},${g|0},${b|0})`;}
+function poly(p,fill,st){ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);for(let i=1;i<p.length;i++)ctx.lineTo(p[i].x,p[i].y);
+  ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(st!==false){ctx.strokeStyle='rgba(0,0,0,.07)';ctx.lineWidth=1;ctx.stroke();}}
+function box3(gx,gy,w,d,h,cT,cL,cR){const A=pt(gx,gy),B=pt(gx+w,gy),C=pt(gx+w,gy+d),D=pt(gx,gy+d);
+  const At={x:A.x,y:A.y-h},Bt={x:B.x,y:B.y-h},Ct={x:C.x,y:C.y-h},Dt={x:D.x,y:D.y-h};
+  poly([D,C,Ct,Dt],cL);poly([B,C,Ct,Bt],cR);poly([At,Bt,Ct,Dt],cT);}
+function box(gx,gy,w,d,h,base){box3(gx,gy,w,d,h,shade(base,1.16),shade(base,0.64),shade(base,0.86));}
+function tile(gx,gy,color){const A=pt(gx,gy),B=pt(gx+1,gy),C=pt(gx+1,gy+1),D=pt(gx,gy+1);poly([A,B,C,D],color);}
+function rugp(gx,gy,w,h,color){const A=pt(gx+.12,gy+.12),B=pt(gx+w-.12,gy+.12),C=pt(gx+w-.12,gy+h-.12),D=pt(gx+.12,gy+h-.12);
+  ctx.globalAlpha=.5;poly([A,B,C,D],color,false);ctx.globalAlpha=1;}
+
+/* ---------- Furniture drawing ---------- */
+function drawFurn(o){const w=o.w||1,d=o.d||1;
+  if(o.t==='desk'){box(o.x,o.y,w,d,15,'#c58e57');const p=pt(o.x+w/2,o.y+d/2);
+    ctx.fillStyle='#23313b';ctx.fillRect(p.x-9,p.y-32,18,12);ctx.fillStyle='#8fd8ff';ctx.fillRect(p.x-7,p.y-30,14,8);}
+  else if(o.t==='table'){box(o.x,o.y,w,d,15,'#cda571');}
+  else if(o.t==='cabinet'){box(o.x,o.y,1,1,26,'#9fb2a9');const p=pt(o.x+.5,o.y+.5);
+    ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(p.x-7,p.y-22,14,3);ctx.fillRect(p.x-7,p.y-14,14,3);}
+  else if(o.t==='rack'){box(o.x,o.y,1,1,34,'#33506b');const p=pt(o.x+.5,o.y+.5);
+    const blink=(Math.sin(Date.now()/300+o.x)*0.5+0.5)>0.5;
+    for(let i=0;i<4;i++){ctx.fillStyle=(i%2===(blink?0:1))?'#8fe38f':'#2f7d4f';ctx.fillRect(p.x-9,p.y-32+i*6,18,3);}}
+  else if(o.t==='cooler'){box(o.x+.25,o.y+.25,.5,.5,22,'#dfefff');const p=pt(o.x+.5,o.y+.5);
+    ctx.fillStyle='#7fc4ff';ctx.fillRect(p.x-5,p.y-20,10,8);}
+  else if(o.t==='boxes'){box(o.x,o.y,.7,.7,12,'#caa26a');box(o.x+.15,o.y+.15,.5,.5,20,'#b98f57');}
+  else if(o.t==='plant'){box(o.x+.3,o.y+.3,.4,.4,9,'#7a5334');const p=pt(o.x+.5,o.y+.5);
+    ctx.fillStyle='#3aa564';ctx.beginPath();ctx.arc(p.x,p.y-15,12,0,7);ctx.fill();
+    ctx.fillStyle='#2e8b57';ctx.beginPath();ctx.arc(p.x-5,p.y-20,8,0,7);ctx.fill();ctx.beginPath();ctx.arc(p.x+6,p.y-18,7,0,7);ctx.fill();}
+  else if(o.t==='wb'){box(o.x,o.y,1,.15,24,'#f6f9ff');const p=pt(o.x+.5,o.y);
+    ctx.strokeStyle='#7fb0ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x-10,p.y-16);ctx.lineTo(p.x+8,p.y-20);ctx.stroke();}
+}
+function drawStation(){box(station.x,station.y,1,1,20,'#2d3f5c');const p=pt(station.x+.5,station.y+.5);
+  const glow=(Math.sin(Date.now()/250)*0.5+0.5);
+  ctx.fillStyle=`rgba(120,220,255,${0.6+glow*0.4})`;ctx.fillRect(p.x-10,p.y-30,20,13);
+  ctx.fillStyle='#0a2a3a';ctx.font='bold 9px Segoe UI';ctx.textAlign='center';ctx.fillText('111',p.x,p.y-21);
+  // label
+  ctx.fillStyle='#0a5c43';ctx.font='bold 11px Segoe UI';ctx.fillText('TRIAGE SIM',p.x,p.y-36);
+}
+function drawAmbulance(a){box(a.x,a.y,a.w,a.d,24,'#f7f7f7');box(a.x,a.y+a.d/2-.07,a.w,.14,17,'#f2a900');
+  box(a.x+a.w-1,a.y,1,a.d,29,'#0a5c43');const p=pt(a.x+a.w/2,a.y+a.d/2);const flash=(Math.sin(Date.now()/220)*0.5+0.5);
+  ctx.fillStyle=`rgba(229,57,53,${0.5+flash*0.5})`;ctx.fillRect(p.x-17,p.y-38,10,5);
+  ctx.fillStyle=`rgba(30,136,229,${1-flash*0.5})`;ctx.fillRect(p.x-3,p.y-38,10,5);
+  ctx.fillStyle='#0a5c43';ctx.font='bold 15px Segoe UI';ctx.textAlign='center';ctx.fillText('✚',p.x-5,p.y-14);}
+function drawStairs(){for(let i=0;i<4;i++)box(stairs.x-0.5+i*0.14,stairs.y-0.5,0.62-i*0.14,1,7+i*9, stairsUnlocked?'#dcc79f':'#b9b3a6');
+  const p=pt(stairs.x-0.2,stairs.y-0.5);ctx.font='bold 12px Segoe UI';ctx.textAlign='center';
+  if(!stairsUnlocked&&player.f===0){ctx.fillStyle='#c0392b';ctx.fillText('🔒 LOCKED',p.x,p.y-50);}
+  else{ctx.fillStyle='#0a5c43';ctx.fillText(player.f===0?'▲ UP':'▼ DOWN',p.x,p.y-50);}}
+function drawWall(c,r){box(c,r,1,1,36,'#eef2f6');
+  for(const ds of deco){if(ds.f!==player.f)continue;if(ds.x===c&&ds.y===r){const p=pt(c+.5,r+.9);
+    if(ds.t==='window'){ctx.fillStyle='#bfe6ff';ctx.fillRect(p.x-12,p.y-30,24,16);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(p.x-12,p.y-30,24,16);ctx.beginPath();ctx.moveTo(p.x,p.y-30);ctx.lineTo(p.x,p.y-14);ctx.stroke();}
+    else if(ds.t==='cross'){ctx.fillStyle='#0a5c43';ctx.fillRect(p.x-3,p.y-30,6,18);ctx.fillRect(p.x-9,p.y-24,18,6);}
+    else if(ds.t==='poster'){ctx.fillStyle='#f2a900';ctx.fillRect(p.x-10,p.y-30,20,16);ctx.fillStyle='#0a5c43';ctx.font='bold 9px Segoe UI';ctx.textAlign='center';ctx.fillText('111',p.x,p.y-18);}
+  }}}
+/* ---------- Characters ---------- */
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawPerson(gx,gy,col,name,met,isPlayer,face,secretFlag){
+  const p=pt(gx,gy);
+  ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();ctx.ellipse(p.x,p.y,16,7,0,0,7);ctx.fill();
+  const bob=isPlayer&&player.moving?Math.abs(Math.sin(player.bob))*3:0;
+  box3(gx-0.24,gy-0.24,0.48,0.48,30+bob,shade(col,1.2),shade(col,0.7),shade(col,0.9));
+  const hx=p.x,hy=p.y-38-bob;
+  if(isPlayer){const b=pt(gx,gy);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(b.x-11,b.y-20,22,4);}
+  ctx.fillStyle='#f3c9a2';ctx.beginPath();ctx.arc(hx,hy,9,0,7);ctx.fill();
+  ctx.fillStyle='#4a3527';ctx.beginPath();ctx.arc(hx,hy-4,9,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#222';const ex=(face||1)*2;ctx.fillRect(hx-5+ex,hy-1,2,2);ctx.fillRect(hx+2+ex,hy-1,2,2);
+  const my=hy-34+Math.sin(Date.now()/300+gx)*3;
+  if(!isPlayer){
+    if(secretFlag){ctx.fillStyle='#ff5fa2';ctx.font='bold 20px Segoe UI';ctx.textAlign='center';ctx.fillText('★',hx,my);}
+    else if(met){ctx.fillStyle='#0a7d5a';ctx.font='bold 18px Segoe UI';ctx.textAlign='center';ctx.fillText('✓',hx,my);}
+    else{ctx.fillStyle='#f2a900';ctx.font='bold 22px Segoe UI';ctx.textAlign='center';ctx.fillText('!',hx,my);}
+  }
+  const label=(met&&!isPlayer?'✓ ':'')+name;
+  ctx.font='bold 11px Segoe UI';ctx.textAlign='center';const lw=ctx.measureText(label).width+14;
+  ctx.fillStyle='rgba(255,255,255,.94)';ctx.strokeStyle=isPlayer?'#f2a900':'#0a7d5a';ctx.lineWidth=1.6;
+  roundRect(hx-lw/2,hy-19,lw,15,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=isPlayer?'#b8791a':'#0a5c43';ctx.fillText(label,hx,hy-8);
+}
+
+/* ---------- Collision ---------- */
+function solidAt(f,gx,gy){const c=Math.floor(gx),r=Math.floor(gy);
+  if(r<0||c<0||r>=MAPH||c>=MAPW)return true;if(floors[f][r][c]==='#')return true;
+  if(solid[f].has(r+','+c))return true;return false;}
+function canStand(f,gx,gy){const R=0.26;
+  return !(solidAt(f,gx-R,gy-R)||solidAt(f,gx+R,gy-R)||solidAt(f,gx-R,gy+R)||solidAt(f,gx+R,gy+R));}
+
+/* ---------- Active NPC list (incl. secret) ---------- */
+function activeNPCs(){return secret.spawned?npcs.concat([secret]):npcs;}
+function nearestNPC(){let b=null,bd=1.25;for(const n of activeNPCs()){if(n.f!==player.f)continue;
+  const d=Math.hypot(n.x-player.gx,n.y-player.gy);if(d<bd){bd=d;b=n;}}return b;}
+function nearStation(){return player.f===station.f && Math.hypot((station.x+0.5)-player.gx,(station.y+0.9)-player.gy)<1.25;}
+
+/* ---------- Interaction ---------- */
+function actionKey(){
+  if(mode==='menu'||mode==='win'||mode==='triage')return;
+  if(mode==='talk'){advanceLine();return;}
+  if(mode==='feedback'){closeDialogue();return;}
+  // walk mode:
+  const n=nearestNPC();
+  if(n){startTalk(n);return;}
+  if(nearStation()){startTriage();return;}
+}
+function startTalk(n){active=n;n.talking=true;lineIdx=0;mode='talk';document.getElementById('choices').innerHTML='';
+  document.getElementById('d-hint').style.display='';showLine();beep(660,.08);}
+function showLine(){const d=document.getElementById('dialogue');d.style.display='block';
+  document.getElementById('d-dot').style.background=active.col;
+  document.getElementById('d-name').textContent=active.name;
+  document.getElementById('d-role').textContent='— '+active.role;
+  document.getElementById('d-text').textContent=active.lines[lineIdx];}
+function advanceLine(){lineIdx++;
+  if(lineIdx>=active.lines.length){
+    if(active.quiz && !active.quizDone){startQuiz();return;}
+    finishConversation();return;}
+  beep(740,.05);showLine();}
+function startQuiz(){mode='quiz';const q=active.quiz;
+  document.getElementById('d-text').textContent='❓ '+q.q;
+  document.getElementById('d-hint').style.display='none';
+  const box=document.getElementById('choices');box.innerHTML='';
+  q.o.forEach((opt,i)=>{const b=document.createElement('button');
+    b.innerHTML='<span class="n">'+(i+1)+'</span>'+opt;b.onclick=()=>chooseQuiz(i);box.appendChild(b);});}
+function chooseQuiz(i){if(mode!=='quiz')return;const q=active.quiz;active.quizDone=true;
+  document.getElementById('choices').innerHTML='';
+  document.getElementById('d-hint').style.display='';
+  if(i===q.a){correctAnswers++;beep(880,.12,'triangle',.08);
+    document.getElementById('d-text').textContent='✅ '+q.ok;}
+  else{beep(200,.2,'sawtooth',.05);
+    document.getElementById('d-text').textContent='❌ '+q.no;}
+  mode='feedback';}
+function finishConversation(){
+  if(active && !active.met){active.met=true;
+    if(active===secret){secretMet=true;} else {metCount++;}
+    chime();refreshObj();checkUnlock();
+    if(active===secret){setTimeout(winGame,500);}
+  }
+  closeDialogue();
+}
+function closeDialogue(){document.getElementById('dialogue').style.display='none';
+  if(active)active.talking=false;active=null;mode='walk';}
+
+/* ---------- 111 Triage mini-game ---------- */
+const triageSteps=[
+ {q:"A 111 call is transferred to you. What do you confirm FIRST?",
+  o:["The address / location of the emergency","The patient's date of birth","Their GP's name"],a:0,
+  fb:"✅ Address first — so help can be sent even if the call drops."},
+ {q:"Next, what do you take in case the call gets cut off?",
+  o:["A call-back phone number","Their email address","Their home Wi-Fi password"],a:0,
+  fb:"✅ A call-back number means we can reach them again."},
+ {q:"Now you assess the patient. Which question matters MOST right now?",
+  o:["Is the patient breathing?","What did they eat today?","Do they have insurance?"],a:0,
+  fb:"✅ Breathing is critical — it drives how urgent the response is."},
+ {q:"The patient isn't breathing. What do you do while dispatch arranges help?",
+  o:["Give phone CPR instructions and stay on the line","Hang up and wait","Tell them to drive to hospital"],a:0,
+  fb:"✅ You coach CPR and stay on the line until help arrives."},
+ {q:"Not every call needs an ambulance. Who reviews suitable calls for other care?",
+  o:["The Clinical Hub 'Nav' (secondary triage)","The IT team","Reception"],a:0,
+  fb:"✅ The Clinical Hub 'Nav' — keeping ambulances free for the sickest."},
+];
+let tStep=0, tCorrect=0;
+function startTriage(){mode='triage';tStep=0;tCorrect=0;triageAttempted=true;
+  document.getElementById('triage').style.display='flex';ring();renderTriage();}
+function renderTriage(){const s=triageSteps[tStep];
+  document.getElementById('t-prog').textContent='Step '+(tStep+1)+' of '+triageSteps.length+'   •   Correct: '+tCorrect;
+  document.getElementById('t-q').textContent=s.q;document.getElementById('t-fb').textContent='';
+  const box=document.getElementById('t-opts');box.innerHTML='';
+  s.o.forEach((opt,i)=>{const b=document.createElement('button');
+    b.innerHTML='<b>'+(i+1)+'.</b> '+opt;b.onclick=()=>chooseTriage(i);box.appendChild(b);});}
+function chooseTriage(i){if(mode!=='triage')return;const s=triageSteps[tStep];
+  const fb=document.getElementById('t-fb');
+  if(i===s.a){tCorrect++;beep(880,.12,'triangle',.08);fb.style.color='#0a7d5a';fb.textContent=s.fb;}
+  else{beep(200,.2,'sawtooth',.05);fb.style.color='#c0392b';fb.textContent='❌ Not quite. '+s.fb;}
+  document.getElementById('t-opts').innerHTML='';
+  setTimeout(()=>{tStep++;if(tStep<triageSteps.length){renderTriage();}else{endTriage();}},1100);}
+function endTriage(){triageScore=tCorrect;triagePassed=tCorrect>=4;
+  document.getElementById('triage').style.display='none';mode='walk';chime();refreshObj();
+  setHint((triagePassed?'🎉 Triage passed ('+tCorrect+'/5)! ':'You scored '+tCorrect+'/5 — try again anytime. ')+'Badge earned: 📞 Triage.');}
+
+/* ---------- Objectives / hint / minimap ---------- */
+const deptDone={};
+function deptComplete(key){return activeNPCs().filter(n=>n.key===key).length>0 &&
+  activeNPCs().filter(n=>n.key===key).every(n=>n.met);}
+function refreshObj(){const ul=document.getElementById('obj-list');ul.innerHTML='';
+  depts.forEach(d=>{const done=npcs.filter(n=>n.key===d.key).every(n=>n.met);
+    const li=document.createElement('li');li.className=done?'done':'';
+    li.innerHTML=(done?'✓ ':'<span class="b">•</span> ')+d.name;ul.appendChild(li);});
+  document.querySelector('#bar i').style.width=Math.round(metCount/npcs.length*100)+'%';
+  document.getElementById('floor-name').textContent=player.f===0?'Ground':'Upstairs';}
+function checkUnlock(){if(!stairsUnlocked){
+  const groundDone=npcs.filter(n=>n.f===0).every(n=>n.met);
+  if(groundDone){stairsUnlocked=true;chime();setHint('🔓 Stairs unlocked! Head to the stairs to explore Upstairs.');}}}
+function currentTarget(){
+  // returns {x,y,label} on current floor or a stairs redirect
+  let best=null,bd=1e9;
+  for(const n of activeNPCs()){if(n.f!==player.f||n.met)continue;
+    const d=Math.hypot(n.x-player.gx,n.y-player.gy);if(d<bd){bd=d;best=n;}}
+  if(best)return{x:best.x,y:best.y,label:best.name,type:'npc'};
+  // none unmet on this floor
+  if(player.f===0){
+    if(stairsUnlocked)return{x:stairs.x,y:stairs.y,label:'Stairs ▲',type:'stairs'};
+  }else{
+    if(secret.spawned&&!secret.met)return{x:secret.x,y:secret.y,label:'Surprise guest ★',type:'npc'};
+  }
+  return null;
+}
+let hintText='';
+function setHint(t){hintText=t;}
+function updateHint(){
+  const hb=document.getElementById('hintbar');
+  if(mode==='talk'||mode==='quiz'||mode==='feedback'||mode==='triage'){hb.style.display='none';return;}
+  hb.style.display='flex';
+  if(hintText){hb.innerHTML=hintText; if(hintTimer<=0)hintText=''; return;} // transient messages handled by timer
+  // default contextual guidance
+  const near=nearestNPC();
+  if(near){hb.innerHTML='Talk to <b>'+near.name+'</b> — press <span class="k">E</span>';return;}
+  if(nearStation()){hb.innerHTML='📞 Press <span class="k">E</span> to try the <b>111 Triage Simulator</b>';return;}
+  const t=currentTarget();
+  if(t){ if(t.type==='stairs')hb.innerHTML='All Ground-floor people met! 🪜 Walk onto the <b>stairs</b> to go up';
+    else hb.innerHTML='Next: find <b>'+t.label+'</b> — follow the yellow arrow';return;}
+  if(!stairsUnlocked&&player.f===0){hb.innerHTML='Meet everyone on the <b>Ground floor</b> to unlock the stairs';return;}
+  hb.innerHTML='Explore the office and meet every team 👋';
+}
+let hintTimer=0;
+function drawArrow(){ // yellow chevron near player pointing to target
+  const t=currentTarget();if(!t)return;
+  const pp=pt(player.gx,player.gy), tp=pt(t.x,t.y);
+  const ang=Math.atan2(tp.y-pp.y,tp.x-pp.x);
+  const ox=pp.x+Math.cos(ang)*46, oy=pp.y-58+Math.sin(ang)*30;
+  ctx.save();ctx.translate(ox,oy);ctx.rotate(ang);
+  ctx.fillStyle='rgba(242,169,0,.95)';ctx.strokeStyle='#8a5b00';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-8,-9);ctx.lineTo(-2,0);ctx.lineTo(-8,9);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function drawMini(){
+  mctx.clearRect(0,0,mini.width,mini.height);
+  mctx.fillStyle='rgba(240,248,255,.9)';mctx.fillRect(0,0,mini.width,mini.height);
+  const pad=8, sx=(mini.width-pad*2)/MAPW, sy=(mini.height-pad*2)/MAPH;
+  // zones on current floor
+  zones.filter(z=>z.f===player.f).forEach(z=>{mctx.fillStyle=z.c;
+    mctx.fillRect(pad+z.x*sx,pad+z.y*sy,z.w*sx,z.h*sy);});
+  // walls
+  mctx.fillStyle='#b7c2cc';
+  for(let r=0;r<MAPH;r++)for(let c=0;c<MAPW;c++)if(floors[player.f][r][c]==='#')mctx.fillRect(pad+c*sx,pad+r*sy,sx+.5,sy+.5);
+  // stairs
+  mctx.fillStyle=stairsUnlocked?'#c8a24a':'#999';mctx.fillRect(pad+(stairs.x-.5)*sx,pad+(stairs.y-.5)*sy,sx,sy);
+  // station
+  if(player.f===station.f){mctx.fillStyle='#39c';mctx.fillRect(pad+station.x*sx,pad+station.y*sy,sx,sy);}
+  // npcs
+  activeNPCs().forEach(n=>{if(n.f!==player.f)return;mctx.fillStyle=n.met?'#0a7d5a':'#f2a900';
+    mctx.beginPath();mctx.arc(pad+n.x*sx,pad+n.y*sy,3,0,7);mctx.fill();});
+  // player
+  mctx.fillStyle='#e0004d';mctx.beginPath();mctx.arc(pad+player.gx*sx,pad+player.gy*sy,3.4,0,7);mctx.fill();
+  mctx.strokeStyle='#0a7d5a';mctx.lineWidth=1;mctx.strokeRect(.5,.5,mini.width-1,mini.height-1);
+  mini.style.display=(mode==='walk')?'block':'none';
+}
+
+/* ---------- Audio ---------- */
+let AC=null,muted=false,lastAmb=0;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}return AC;}
+function beep(f,dur,type='square',vol=.06){if(muted)return;const a=ac();if(!a)return;
+  const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(a.destination);
+  g.gain.setValueAtTime(vol,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+dur);o.start();o.stop(a.currentTime+dur);}
+function chime(){if(muted)return;[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle',.08),i*90));}
+function whoosh(){if(muted)return;[392,523,659,880].forEach((f,i)=>setTimeout(()=>beep(f,.09,'sine',.05),i*55));}
+function siren(){if(muted)return;const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();
+  o.type='sine';o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.04,a.currentTime);
+  o.frequency.setValueAtTime(660,a.currentTime);o.frequency.setValueAtTime(880,a.currentTime+.28);
+  o.frequency.setValueAtTime(660,a.currentTime+.56);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.85);o.start();o.stop(a.currentTime+.85);}
+function ring(){if(muted)return;[0,.16].forEach(t=>setTimeout(()=>beep(1000,.12,'square',.04),t*1000));}
+function stepSfx(){beep(150+Math.random()*40,.03,'sine',.025);}
+function toggleMute(){muted=!muted;document.getElementById('mute').textContent=muted?'🔇 Muted':'🔊 Sound';}
+document.getElementById('mute').addEventListener('click',toggleMute);
+
+/* ---------- Auto stairs ---------- */
+function checkStairs(){if(transition>0)return;
+  if(Math.hypot(stairs.x-player.gx,stairs.y-player.gy)<0.75){
+    if(!stairsUnlocked&&player.f===0){setHint('🔒 Locked — meet everyone on the Ground floor first!');hintTimer=120;return;}
+    transition=1;transTarget=(player.f===0?1:0);whoosh();}}
+function doTransition(){transition+=0.045;
+  if(transition>=1&&transTarget!==null){player.f=transTarget;transTarget=null;
+    player.gx=stairs.x-1.6;player.gy=stairs.y-0.2;lastAmb=0;camInit=false;refreshObj();}
+  if(transition>=2)transition=0;}
+
+/* ---------- NPC wandering ---------- */
+function updateNPCs(){
+  for(const n of activeNPCs()){
+    if(n.talking){continue;}
+    if(n.pause>0){n.pause--;continue;}
+    const dx=n.tx-n.x, dy=n.ty-n.y, dist=Math.hypot(dx,dy);
+    if(dist<0.05){ // pick new nearby target within home radius, staying in bounds
+      const rad=0.9; n.tx=n.hx+(Math.random()*2-1)*rad; n.ty=n.hy+(Math.random()*2-1)*rad;
+      n.pause=40+Math.random()*120; continue;
+    }
+    const sp=0.018, nx=n.x+dx/dist*sp, ny=n.y+dy/dist*sp;
+    if(canStand(n.f,nx,n.y))n.x=nx; else n.tx=n.hx;
+    if(canStand(n.f,n.x,ny))n.y=ny; else n.ty=n.hy;
+  }
+}
+
+/* ---------- Update ---------- */
+function update(){
+  if(!gameOn)return;
+  if(transition>0){doTransition();return;}
+  if(mode!=='walk'){updateNPCs();return;}
+  let dgx=0,dgy=0;
+  if(keys['w']||keys['arrowup']){dgx-=1;dgy-=1;}
+  if(keys['s']||keys['arrowdown']){dgx+=1;dgy+=1;}
+  if(keys['a']||keys['arrowleft']){dgx-=1;dgy+=1;player.face=-1;}
+  if(keys['d']||keys['arrowright']){dgx+=1;dgy-=1;player.face=1;}
+  player.moving=false;
+  if(dgx||dgy){const m=Math.hypot(dgx,dgy);dgx/=m;dgy/=m;
+    const nx=player.gx+dgx*player.spd,ny=player.gy+dgy*player.spd;
+    if(canStand(player.f,nx,player.gy)){player.gx=nx;player.moving=true;}
+    if(canStand(player.f,player.gx,ny)){player.gy=ny;player.moving=true;}}
+  if(player.moving){player.bob+=0.4;if(Math.random()<0.06)stepSfx();}else player.bob=0;
+  updateNPCs();
+  checkStairs();
+  // spawn secret when all 16 met
+  if(!secret.spawned && metCount>=npcs.length){secret.spawned=true;chime();
+    setHint('✨ A surprise guest has appeared upstairs — follow the arrow!');hintTimer=240;
+    if(player.f!==1){/* they'll head up */}}
+  const z=zoneAt(player.f,player.gx,player.gy);
+  document.getElementById('zone-tag').textContent=z?z.label:(player.f===0?'Lobby':'Landing');
+  const now=Date.now();
+  if(now-lastAmb>2600){if(z&&z.key==='comms'){ring();lastAmb=now;}else if(z&&z.key==='garage'){siren();lastAmb=now;}}
+  if(hintTimer>0)hintTimer--;
+}
+
+/* ---------- Render ---------- */
+function render(){
+  const g=ctx.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,'#cdeaff');g.addColorStop(1,'#eef7ff');
+  ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
+  const b=isoRaw(player.gx,player.gy);const tx=b.x,ty=b.y-30;
+  if(!camInit){camX=tx;camY=ty;camInit=true;}else{camX+=(tx-camX)*0.12;camY+=(ty-camY)*0.12;}
+  const f=player.f;
+  for(let r=0;r<MAPH;r++)for(let c=0;c<MAPW;c++){if(floors[f][r][c]==='#')continue;const z=zoneAt(f,c,r);tile(c,r,z?z.c:'#f2ecdd');}
+  zones.forEach(z=>{if(z.f===f)rugp(z.x,z.y,z.w,z.h,z.rug);});
+  ctx.textAlign='left';zones.forEach(z=>{if(z.f!==f)return;const p=pt(z.x+0.15,z.y+0.2);
+    ctx.fillStyle='rgba(15,50,35,.34)';ctx.font='bold 12px Segoe UI';ctx.fillText(z.label,p.x,p.y);});
+  const ents=[];
+  for(let r=0;r<MAPH;r++)for(let c=0;c<MAPW;c++)if(floors[f][r][c]==='#')ents.push({d:r+c-0.1,fn:()=>drawWall(c,r)});
+  furn.forEach(o=>{if(o.f===f){const w=o.w||1,d=o.d||1;ents.push({d:(o.x+w/2)+(o.y+d/2),fn:()=>drawFurn(o)});}});
+  if(station.f===f)ents.push({d:station.x+station.y,fn:drawStation});
+  ambos.forEach(a=>{if(a.f===f)ents.push({d:(a.x+a.w/2)+(a.y+a.d/2),fn:()=>drawAmbulance(a)});});
+  ents.push({d:stairs.x+stairs.y,fn:drawStairs});
+  activeNPCs().forEach(n=>{if(n.f===f)ents.push({d:n.x+n.y,fn:()=>drawPerson(n.x,n.y,n.col,n.name,n.met,false,1,n.key==='secret')});});
+  ents.push({d:player.gx+player.gy,fn:()=>drawPerson(player.gx,player.gy,'#f2a900','Intern (You)',false,true,player.face,false)});
+  ents.sort((a,b)=>a.d-b.d);ents.forEach(e=>e.fn());
+  // ceiling light glows
+  ctx.globalCompositeOperation='lighter';
+  zones.forEach(z=>{if(z.f!==f)return;const p=pt(z.x+z.w/2,z.y+z.h/2);
+    const rad=ctx.createRadialGradient(p.x,p.y-40,10,p.x,p.y-40,150);
+    rad.addColorStop(0,'rgba(255,250,220,.16)');rad.addColorStop(1,'rgba(255,250,220,0)');
+    ctx.fillStyle=rad;ctx.fillRect(p.x-160,p.y-190,320,300);});
+  ctx.globalCompositeOperation='source-over';
+  // interaction ring + objective arrow
+  if(mode==='walk'&&transition===0){
+    const n=nearestNPC();
+    if(n){const p=pt(n.x,n.y);ctx.strokeStyle='rgba(242,169,0,.9)';ctx.lineWidth=3;ctx.beginPath();
+      ctx.ellipse(p.x,p.y,20+Math.sin(Date.now()/200)*3,9,0,0,7);ctx.stroke();
+      ctx.fillStyle='#b8791a';ctx.font='bold 13px Segoe UI';ctx.textAlign='center';ctx.fillText('press E 💬',p.x,p.y+24);}
+    else if(nearStation()){const p=pt(station.x+.5,station.y+.9);ctx.fillStyle='#0a5c43';ctx.font='bold 13px Segoe UI';ctx.textAlign='center';ctx.fillText('press E 📞',p.x,p.y+22);}
+    else drawArrow();
+  }
+  // transition fade
+  if(transition>0){const a=transition<1?transition:(2-transition);
+    ctx.fillStyle=`rgba(10,60,45,${a})`;ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle=`rgba(255,255,255,${a})`;ctx.font='bold 18px Segoe UI';ctx.textAlign='center';
+    ctx.fillText(transTarget===1||player.f===1?'Going upstairs…':'Going downstairs…',cv.width/2,cv.height/2);}
+  const vg=ctx.createRadialGradient(cv.width/2,cv.height/2,cv.height*0.4,cv.width/2,cv.height/2,cv.height*0.85);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,30,40,.12)');ctx.fillStyle=vg;ctx.fillRect(0,0,cv.width,cv.height);
+  updateHint();drawMini();
+}
+function loop(){update();render();requestAnimationFrame(loop);}
+
+/* ---------- Control ---------- */
+function startGame(){document.getElementById('start').style.display='none';gameOn=true;mode='walk';ac();refreshObj();chime();
+  setHint('👋 Say hi to Reuben right in front of you — press E');hintTimer=200;}
+function winGame(){mode='win';gameOn=false;
+  const maxPts=npcs.length+2+1; const pts=correctAnswers+(triagePassed?2:triageAttempted?1:0)+(secretMet?1:0);
+  const pct=pts/maxPts; const stars=pct>=0.85?3:pct>=0.6?2:1;
+  document.getElementById('win-stars').textContent='★★★☆☆☆'.slice(3-stars,6-stars); // exactly 3 chars, filled stars
+  // simpler robust star string:
+  document.getElementById('win-stars').textContent=['★','★★','★★★'][stars-1];
+  document.getElementById('win-text').innerHTML=
+    "You met all "+npcs.length+" teams, answered <b>"+correctAnswers+"/"+npcs.length+"</b> quiz questions correctly, "+
+    "and scored <b>"+triageScore+"/5</b> on the 111 Triage Simulator. You now understand the full 111 journey — "+
+    "Spark operator → Call Handler + CAD triage → Dispatcher → Clinical Hub secondary triage → the crews rolling out. Ka pai! 🚑💚";
+  const bd=document.getElementById('win-badges');bd.innerHTML='';
+  const badgeList=[['🏥','Reception'],['📞','111 Comms'],['🚦','Dispatch'],['🚑','Garage'],
+    ['🩺','Clinical Hub'],['🎓','Training'],['💻','IT'],['🗂️','Data & Gov']];
+  badgeList.forEach(([e,n])=>{const s=document.createElement('span');s.className='badge2';s.textContent=e+' '+n;bd.appendChild(s);});
+  const tri=document.createElement('span');tri.className='badge2'+(triagePassed?'':' locked');tri.textContent='📟 Triage'+(triagePassed?' ✓':'');bd.appendChild(tri);
+  const sec=document.createElement('span');sec.className='badge2';sec.textContent='⭐ Secret Guest';bd.appendChild(sec);
+  document.getElementById('win').style.display='flex';
+  [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,.16,'triangle',.09),i*120));}
+refreshObj();loop();
+</script>
+</body>
+</html>
